@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Live Weather Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #e3f2fd;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .weather-box {
+            background: white;
+            max-width: 500px;
+            margin: auto;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #1976d2;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .temp {
+            font-size: 40px;
+            color: #1976d2;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="weather-box">
+
+    <h1>🌤 Live Weather Dashboard</h1>
+
+    <input type="text" id="city" value="Chennai">
+
+    <button onclick="getWeather()">Get Weather</button>
+
+    <div id="weather">
+        <p>Weather information will appear here.</p>
+    </div>
+
+</div>
+
+<script>
+
+async function getWeather() {
+
+    const city = document.getElementById("city").value;
+
+    try {
+
+        // Get city coordinates
+        const geoResponse = await fetch(
+            `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`
+        );
+
+        const geoData = await geoResponse.json();
+
+        if (!geoData.results) {
+            throw new Error("City not found");
+        }
+
+        const latitude = geoData.results[0].latitude;
+        const longitude = geoData.results[0].longitude;
+
+        // Request current weather data
+        const weatherResponse = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=auto`
+        );
+
+        const data = await weatherResponse.json();
+
+        // Extract JSON data
+        const current = data.current;
+
+        // Display weather data in HTML
+        document.getElementById("weather").innerHTML = `
+
+            <h2>${geoData.results[0].name}</h2>
+
+            <h1 class="temp">
+                ${current.temperature_2m}°C
+            </h1>
+
+            <p>Feels Like: ${current.apparent_temperature}°C</p>
+
+            <p>Humidity: ${current.relative_humidity_2m}%</p>
+
+            <p>Wind Speed: ${current.wind_speed_10m} km/h</p>
+
+            <p>Updated: ${current.time}</p>
+
+        `;
+
+    } catch (error) {
+
+        document.getElementById("weather").innerHTML =
+            `<p>Error: ${error.message}</p>`;
+
+    }
+}
+
+// Load weather automatically
+getWeather();
+
+</script>
+
+</body>
+</html>
